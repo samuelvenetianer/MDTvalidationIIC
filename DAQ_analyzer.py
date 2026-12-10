@@ -33,16 +33,26 @@ folders = []
 if args.files:
     folders = args.files
 else:
-    print("Please use '--files' flag and specify which folders to run over.")
-    exit()
+    print("Would you like to run over all files available (y/n)?")
+    all_files = input()
+    if all_files == "y":
+        folders = [f for f in os.listdir(global_path) if os.path.isdir(os.path.join(global_path, f))]
+        folders = [f for f in folders if "202610" not in f and "202609" not in f and "202608" not in f and "202607" not in f]
+    elif all_files == "n":
+        print("If you want to run over a selection of files, please use '--files' flag and specify which.")
+        exit()
+    else:
+        print("Response not valid. Exiting.")
+        exit ()
 
-print("Folders specified: ", folders)
+print("Folders specified: ", folders, "\n")
+no_data = []
 
 # confirm that provided folder exists
 for i in folders:
     folder_path = global_path + i
     if os.path.exists(folder_path) == True:
-        print("Data folder exists: ", i)
+        print("\nData folder exists: ", i)
 
         # create folder in home directory to store results
         if os.path.exists(home_path+i):
@@ -50,11 +60,13 @@ for i in folders:
             repeat = input()
             if repeat == "y":
                 
-                # Search for DAQ data in run folders
+                # Search for DAQ data in run folders & note if no data present
                 run_folders = [f for f in os.listdir(folder_path) if os.path.isdir(os.path.join(folder_path, f)) and "run" in f]
-                for j in run_folders:
+                DAQ_data_count = 0
+                for j in run_folders:  
                     for k in os.listdir(folder_path+"/"+j):
                         if "monitor" in k:
+                            DAQ_data_count += 1
 
                             # Analyze DAQ results
                             print("DAQ file found:", k)
@@ -66,6 +78,9 @@ for i in folders:
                             plot_scatter(i+"/"+j, good_df, 4, 30, scan_data, 30, 150, "all_scatter")
                             calc_stats_txt(df_all, True, False, cols_to_ignore, i+"/"+j, "all_stats")
                             print("Done analyzing.")
+                if DAQ_data_count == 0:
+                    print(i, " has no monitor files. Noted and moving on.")
+                    no_data.append(i)
 
             elif repeat == "n":
                 print("Skipping dataset. ")
@@ -75,13 +90,15 @@ for i in folders:
 
         else:
             os.mkdir(home_path+i)
-            print(home_path + i + " created!")
+            print("\n", home_path + i + " created!")
 
             # Search for DAQ data in run folders
             run_folders = [f for f in os.listdir(folder_path) if os.path.isdir(os.path.join(folder_path, f)) and "run" in f]
+            DAQ_data_count = 0
             for j in run_folders:
                 for k in os.listdir(folder_path+"/"+j):
                     if "monitor" in k:
+                        DAQ_data_count += 1
 
                         # Analyze DAQ results
                         print("DAQ file found:", k)
@@ -93,6 +110,11 @@ for i in folders:
                         plot_scatter(i+"/"+j, good_df, 4, 30, scan_data, 30, 150, "all_scatter")
                         calc_stats_txt(df_all, True, False, cols_to_ignore, i+"/"+j, "all_stats")
                         print("Done analyzing.")
+            if DAQ_data_count == 0:
+                print(i, " has no monitor files. Noted and moving on.")
+                no_data.append(i)
 
     else:
         print("No folder at path: ", folder_path)
+
+print("Files with no monitor files: ", no_data)
