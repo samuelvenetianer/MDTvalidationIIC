@@ -36,7 +36,7 @@ def calc_stats_txt(dataframe_full, ignore, include, cols, foldername, filename):
     # max_time_hr = max_time_s/3600
     
     save_path = "/home/svenetia/MDTvalidationIIC/"+foldername+"_stats.txt"
-    print("Stats saved: ", save_path)
+    # print("Stats saved: ", save_path)
     # save_path = "C:/Users/svene/OneDrive/Documents/Tufts/1. Research/8. MDT Electronics Comissioning/"+foldername+"_stats.txt"
     # save_path = "C:/Users/svene/OneDrive/Documents/Tufts/1. Research/8. MDT Electronics Comissioning/"+foldername+"/"+foldername+"_"+filename+".txt"
 

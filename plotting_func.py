@@ -46,7 +46,7 @@ def plot_hist(foldername, new_df, number_of_cols, number_of_bins, fig_sizex, fig
     new_df.hist(column=new_df.columns, bins=number_of_bins, layout =(num_rows,num_cols), figsize= (fig_sizex,fig_sizey), color='skyblue', edgecolor='black', grid=False)
     plt.suptitle(foldername)
     save_path = "/home/svenetia/MDTvalidationIIC/"+foldername+"_hist.png"
-    print("Histogram saved: ", save_path)
+    # print("Histogram saved: ", save_path)
     # save_path = "C:/Users/svene/OneDrive/Documents/Tufts/1. Research/8. MDT Electronics Comissioning/"+foldername+"_hist.png"
     plt.savefig(save_path, bbox_inches="tight")
     plt.close()
@@ -74,7 +74,7 @@ def plot_scatter(foldername, new_df, number_of_cols, number_of_bins, xaxis_data,
             col_counter+=1
 
     save_path = "/home/svenetia/MDTvalidationIIC/"+foldername+ "_scatter.png"
-    print("Scatter saved: ", save_path)
+    # print("Scatter saved: ", save_path)
     # save_path = "C:/Users/svene/OneDrive/Documents/Tufts/1. Research/8. MDT Electronics Comissioning/"+foldername+"/"+foldername+"_"+png_title+".png"
     # save_path = "C:/Users/svene/OneDrive/Documents/Tufts/1. Research/8. MDT Electronics Comissioning/"+foldername+"_scatter.png"
 
