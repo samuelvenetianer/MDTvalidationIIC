@@ -13,40 +13,85 @@ import argparse
 
 # Create list of folders
 
+stat_param = "mean"
+save_folder = "Results"
 path = r"/home/svenetia/MDTvalidationIIC/"
-only_folders = [f for f in os.listdir(path) if os.path.isdir(os.path.join(path, f)) and ("pycache") not in f and "git" not in f]
-# print(only_folders)
+only_folders = [f for f in os.listdir(path) if os.path.isdir(os.path.join(path, f)) and ("pycache") not in f and "git" not in f and "old_format" not in f]
 
-# Start an empty bar chart (matplotlib.pyplot.bar(x, height, width=0.8, bottom=None, *, align='center', data=None, **kwargs))
+pd.set_option('display.max_rows', None)
+pd.set_option('display.max_columns', None)
+pd.set_option('display.width', None)
+pd.set_option('display.max_colwidth', None)
 
-fix, ax = plt.subplots()
 
-# Loop thru folders and grab stats file
+bar_files = []
+bar_data = []
+bar_names = []
+df_all = pd.DataFrame({
+    'General Parameter': pd.Series(dtype='str'),
+    'File':  pd.Series(dtype='str'),
+    'Specific Parameter': pd.Series(dtype='str'),
+    'Value':  pd.Series(dtype='float'),
+})
 
-for folder in only_folders:
-    files = os.listdir(path+folder)
-    # print(files)
-    for file in files:
-        if "CSM_stats" in file:
-            # print("here is the file we want: ", file)
-            
-            # Import txt to dataframe, set headers
-            cols = ["param", "min", "max", "mean", "stddev", "datatype"]
-            df = pd.read_csv(path+folder+"/"+file, skiprows=3, header = None, sep=r'\s+')
-            df.columns = cols
-            # display(df)
+dict = {
+    "AVDD_display_V": "Mezz",
+    "DVDD_display_V": "Mezz",
+    "Temp_display_C": "Mezz",
+    "VDD2V5_display_V": "SCA",
+    "VDD1V2_display_V": "SCA",
+    "Temp_display": "SCA",
+    "master_117_VSSA_display_V": "lpGBT",
+    "master_117_VDDTX_display_V": "lpGBT",
+    "master_117_VDDRX_display_V": "lpGBT",
+    "master_117_VDD_display_V": "lpGBT",
+    "master_117_VDDA_display_V": "lpGBT",
+    "master_117_Temp_display_C": "lpGBT",
+    "master_117_VREF_display_V": "lpGBT",
+    "slave_115_VSSA_display_V": "lpGBT",
+    "slave_115_VDDTX_display_V": "lpGBT",
+    "slave_115_VDDRX_display_V": "lpGBT",
+    "slave_115_VDD_display_V": "lpGBT",
+    "slave_115_VDDA_display_V": "lpGBT",
+    "slave_115_Temp_display_C": "lpGBT",
+    "slave_115_VREF_display_V": "lpGBT",
+    "slave_115_VTRX_display_V": "lpGBT",
+    "VDD2V5_display_V": "SCA",
+    "VDD1V2_display_V": "SCA",
+}
 
-            # Grab data from one column and plot to bar chart
-            ax.bar(folder, df.loc[0, "min"])
-            if "voltage" in df["param"][0]:
-                ax.set_ylabel("Voltage")
-            else:
-                ax.set_ylabel("Temperature")
-            ax.set_title(df["param"][0])
-            ax.tick_params(axis='x', labelrotation=90)
-        else:
-            continue
+for key, subkey in dict.items():
+    print("MATCHING: ", key, ", ", subkey)
+    for folder in only_folders:
+        files = os.listdir(path+folder)
+        for file in files:
+            if "stats" in file:
+                # Import txt to dataframe, set headers
+                cols = ["param", "min", "max", "mean", "stddev", "datatype"]
+                df = pd.read_csv(path+folder+"/"+file, skiprows=3, header = None, sep=r'\s+')
+                df.columns = cols
+                df=df.set_index("param")
+                # display(df)
+                for i in range(0, (len(df))):
+                    if key in df.iloc[i].name and subkey in df.iloc[i].name:
+                        general_parameter = subkey+"_"+key
+                        # print("general parameter: ", general_parameter)
+                        # if key == "AVDD_display_V":
+                        #     print(file)
+                        #     print(df.loc[(df.iloc[i].name), stat_param]) 
+                        new_row = pd.DataFrame([{
+                        'General Parameter': general_parameter,
+                        'File':  file,
+                        'Specific Parameter': df.iloc[i].name,
+                        'Value':  df.loc[(df.iloc[i].name), stat_param]
+                        }])
+                        df_all = pd.concat([df_all, new_row], ignore_index = True)
 
-# Save out figure
-plt.savefig(r'/home/svenetia/MDTvalidationIIC/test.png', bbox_inches="tight")
-plt.close()
+    fig = plt.figure()
+    plt.hist(df_all.loc[(df_all["General Parameter"] == general_parameter), "Value"])
+    plt.title(key+", "+subkey)
+    fig_save_path = r'/home/svenetia/MDTvalidationIIC/' + save_folder +'/'+subkey+"_"+key+".png"
+    plt.savefig(fig_save_path, bbox_inches="tight")
+    plt.close()
+
+df_all.to_csv(r'/home/svenetia/MDTvalidationIIC/' + save_folder + '/summary.txt', sep='\t', index=False)
