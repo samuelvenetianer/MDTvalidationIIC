@@ -24,6 +24,7 @@ arguments = argparse.ArgumentParser()
 arguments.add_argument('--folderlist', '--list-of-folders', nargs="+", help='One or more folders to process') # Accept min 0 files
 arguments.add_argument('--local', '--use-folder-struct-local', action='store_true')
 arguments.add_argument('--rerun', '--rerun-over-processed-files', action='store_true')
+arguments.add_argument('--plots', '--generate-individuals-plots', action='store_true')
 args = arguments.parse_args()
 
 if args.local:
@@ -56,22 +57,31 @@ for i in folders:
                 DAQ_data_count = 0
                 for j in run_folders:  
                     for k in os.listdir(folder_path+"/"+j):
-                        if "monitor" in k:
-                            DAQ_data_count += 1
-
+                        if "monitor" in k and "csv" in k:
+                            
                             # Analyze DAQ results
                             df_all = pd.read_csv(folder_path+"/"+j+"/"+k, delimiter=',')
-                            parsed1 = datetime.strptime(df_all.iloc[0,0], "%Y-%m-%dT%H:%M:%S.%f%z")
-                            parsed2 = datetime.strptime(df_all.iloc[1,0], "%Y-%m-%dT%H:%M:%S.%f%z")
-                            delta = parsed2-parsed1
-                            df_all['time'] = np.arange(0, (df_all.shape[0])*delta.seconds, delta.seconds)
-                            cols_to_ignore = ["raw", "scan", "timestamp"]
-                            scan_data = df_all["scan"]
-                            time_data = df_all["time"]
-                            good_df = produce_good_cols_list(df_all, True, False, cols_to_ignore)
-                            plot_hist(i+"/"+j, good_df, 4, 30, 30, 150, "all_hist")
-                            plot_scatter(i+"/"+j, good_df, 4, 30, time_data, 30, 150, "all_scatter")
-                            calc_stats_txt(df_all, True, False, cols_to_ignore, i+"/"+j, "all_stats")
+                            if len(df_all)>1:
+                                DAQ_data_count += 1
+                                parsed1 = datetime.strptime(df_all.iloc[0,0], "%Y-%m-%dT%H:%M:%S.%f%z")
+                                parsed2 = datetime.strptime(df_all.iloc[1,0], "%Y-%m-%dT%H:%M:%S.%f%z")
+                                delta = parsed2-parsed1
+                                # print(delta)
+                                print(delta.total_seconds())
+                                df_all['time'] = np.arange(0, (df_all.shape[0])*delta.total_seconds(), delta.total_seconds())
+                                cols_to_ignore = ["raw", "scan", "timestamp"]
+                                scan_data = df_all["scan"]
+                                time_data = df_all["time"]
+                                good_df = produce_good_cols_list(df_all, True, False, cols_to_ignore)
+                                calc_stats_txt(df_all, True, False, cols_to_ignore, i+"/"+j, "all_stats")
+                                if args.plots:
+                                    plot_hist(i+"/"+j, good_df, 4, 30, 30, 150, "all_hist")
+                                    plot_scatter(i+"/"+j, good_df, 4, 30, time_data, 30, 200, "all_scatter")
+                                else:
+                                    continue
+                            else:
+                                continue
+                            
                 if DAQ_data_count == 0:
                     no_data.append(i)
             else:
@@ -87,17 +97,29 @@ for i in folders:
             DAQ_data_count = 0
             for j in run_folders:
                 for k in os.listdir(folder_path+"/"+j):
-                    if "monitor" in k:
-                        DAQ_data_count += 1
+                    if "monitor" in k and "csv" in k:
 
                         # Analyze DAQ results
                         df_all = pd.read_csv(folder_path+"/"+j+"/"+k, delimiter=',')
-                        cols_to_ignore = ["raw", "scan", "timestamp"]
-                        scan_data = df_all["scan"]
-                        good_df = produce_good_cols_list(df_all, True, False, cols_to_ignore)
-                        plot_hist(i+"/"+j, good_df, 4, 30, 30, 150, "all_hist")
-                        plot_scatter(i+"/"+j, good_df, 4, 30, scan_data, 30, 150, "all_scatter")
-                        calc_stats_txt(df_all, True, False, cols_to_ignore, i+"/"+j, "all_stats")
+                        if len(df_all) > 1:
+                            DAQ_data_count += 1
+                            parsed1 = datetime.strptime(df_all.iloc[0,0], "%Y-%m-%dT%H:%M:%S.%f%z")
+                            parsed2 = datetime.strptime(df_all.iloc[1,0], "%Y-%m-%dT%H:%M:%S.%f%z")
+                            delta = parsed2-parsed1
+                            print(delta)
+                            df_all['time'] = np.arange(0, (df_all.shape[0])*delta.seconds, delta.seconds)
+                            cols_to_ignore = ["raw", "scan", "timestamp"]
+                            scan_data = df_all["scan"]
+                            time_data = df_all["time"]
+                            good_df = produce_good_cols_list(df_all, True, False, cols_to_ignore)
+                            calc_stats_txt(df_all, True, False, cols_to_ignore, i+"/"+j, "all_stats")
+                            if args.plots:
+                                plot_hist(i+"/"+j, good_df, 4, 30, 30, 150, "all_hist")
+                                plot_scatter(i+"/"+j, good_df, 4, 30, time_data, 30, 200, "all_scatter")
+                            else:
+                                continue
+                        else:
+                            continue
             if DAQ_data_count == 0:
                 no_data.append(i)
 
@@ -106,6 +128,16 @@ for i in folders:
         continue
 
 print("Files with no monitor files: ", no_data)
+
+summary_path = "/home/svenetia/MDTvalidationIIC/analysis_summary.txt"
+with open(summary_path, 'w') as f:
+        f.write("Datasets with no monitor files: \n")
+        if len(no_data) > 0:
+            for run in no_data:
+                f.write(run)
+                f.write("\n")
+        else:
+            f.write(f'All runs checked had DAQ data')
 
 end = time.time()
 print(f'Total runtime of program: {round(end-start, 3)} seconds')

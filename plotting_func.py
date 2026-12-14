@@ -65,12 +65,14 @@ def plot_scatter(foldername, new_df, number_of_cols, number_of_bins, xaxis_data,
         if col_counter < num_cols:
             axs[row_counter, col_counter].scatter(xaxis_data, new_df[new_df.columns[i]])
             axs[row_counter, col_counter].set_title(new_df.columns[i])
+            axs[row_counter, col_counter].set_xlabel("Time(s)")
             col_counter+=1
         else:
             col_counter = 0
             row_counter += 1
             axs[row_counter, col_counter].scatter(xaxis_data, new_df[new_df.columns[i]])
             axs[row_counter, col_counter].set_title(new_df.columns[i])
+            axs[row_counter, col_counter].set_xlabel("Time (s)")
             col_counter+=1
 
     save_path = "/home/svenetia/MDTvalidationIIC/"+foldername+ "_scatter.png"

@@ -23,7 +23,7 @@ pd.set_option('display.max_columns', None)
 pd.set_option('display.width', None)
 pd.set_option('display.max_colwidth', None)
 
-
+short = []
 bar_files = []
 bar_data = []
 bar_names = []
@@ -56,8 +56,6 @@ dict = {
     "slave_115_Temp_display_C": "lpGBT",
     "slave_115_VREF_display_V": "lpGBT",
     "slave_115_VTRX_display_V": "lpGBT",
-    "VDD2V5_display_V": "SCA",
-    "VDD1V2_display_V": "SCA",
 }
 
 for key, subkey in dict.items():
@@ -71,21 +69,22 @@ for key, subkey in dict.items():
                 df = pd.read_csv(path+folder+"/"+file, skiprows=3, header = None, sep=r'\s+')
                 df.columns = cols
                 df=df.set_index("param")
-                # display(df)
-                for i in range(0, (len(df))):
-                    if key in df.iloc[i].name and subkey in df.iloc[i].name:
-                        general_parameter = subkey+"_"+key
-                        # print("general parameter: ", general_parameter)
-                        # if key == "AVDD_display_V":
-                        #     print(file)
-                        #     print(df.loc[(df.iloc[i].name), stat_param]) 
-                        new_row = pd.DataFrame([{
-                        'General Parameter': general_parameter,
-                        'File':  file,
-                        'Specific Parameter': df.iloc[i].name,
-                        'Value':  df.loc[(df.iloc[i].name), stat_param]
-                        }])
-                        df_all = pd.concat([df_all, new_row], ignore_index = True)
+                max_time = df.at["time", "max"]
+                if max_time < 3600: # do not include runs shorter than 1 hour
+                    # print(f'Not enough data for {folder}. Skipping.')
+                    if file not in short:
+                        short.append(file)
+                else:
+                    for i in range(0, (len(df))):
+                        if key in df.iloc[i].name and subkey in df.iloc[i].name:
+                            general_parameter = subkey+"_"+key
+                            new_row = pd.DataFrame([{
+                            'General Parameter': general_parameter,
+                            'File':  file,
+                            'Specific Parameter': df.iloc[i].name,
+                            'Value':  df.loc[(df.iloc[i].name), stat_param]
+                            }])
+                            df_all = pd.concat([df_all, new_row], ignore_index = True)
 
     fig = plt.figure()
     plt.hist(df_all.loc[(df_all["General Parameter"] == general_parameter), "Value"])
@@ -95,3 +94,13 @@ for key, subkey in dict.items():
     plt.close()
 
 df_all.to_csv(r'/home/svenetia/MDTvalidationIIC/' + save_folder + '/summary.txt', sep='\t', index=False)
+
+summary_path = "/home/svenetia/MDTvalidationIIC/" + save_folder+ "/short_files.txt"
+with open(summary_path, 'w') as f:
+        f.write("Datasets skipped because of length: \n")
+        if len(short) > 0:
+            for run in short:
+                f.write(run)
+                f.write("\n")
+        else:
+            f.write(f'All runs checked are longer than 1 hour.')
