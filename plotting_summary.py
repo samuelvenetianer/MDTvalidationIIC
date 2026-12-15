@@ -82,16 +82,16 @@ for key, subkey in dict.items():
                     if file not in long:
                         long_folder.append(folder)
                         long.append(file)
-                        for i in range(0, (len(df))):
-                            if key in df.iloc[i].name and subkey in df.iloc[i].name:
-                                general_parameter = subkey+"_"+key
-                                new_row = pd.DataFrame([{
-                                'General Parameter': general_parameter,
-                                'File':  file,
-                                'Specific Parameter': df.iloc[i].name,
-                                'Value':  df.loc[(df.iloc[i].name), stat_param]
-                                }])
-                                df_all = pd.concat([df_all, new_row], ignore_index = True)
+                    for i in range(0, (len(df))):
+                        if key in df.iloc[i].name and subkey in df.iloc[i].name:
+                            general_parameter = subkey+"_"+key
+                            new_row = pd.DataFrame([{
+                            'General Parameter': general_parameter,
+                            'File':  file,
+                            'Specific Parameter': df.iloc[i].name,
+                            'Value':  df.loc[(df.iloc[i].name), stat_param]
+                            }])
+                            df_all = pd.concat([df_all, new_row], ignore_index = True)
 
     fig = plt.figure()
     plt.hist(df_all.loc[(df_all["General Parameter"] == general_parameter), "Value"])
