@@ -24,6 +24,9 @@ pd.set_option('display.width', None)
 pd.set_option('display.max_colwidth', None)
 
 short = []
+short_folder = []
+long = []
+long_folder = []
 bar_files = []
 bar_data = []
 bar_names = []
@@ -73,18 +76,22 @@ for key, subkey in dict.items():
                 if max_time < 3600: # do not include runs shorter than 1 hour
                     # print(f'Not enough data for {folder}. Skipping.')
                     if file not in short:
+                        short_folder.append(folder)
                         short.append(file)
                 else:
-                    for i in range(0, (len(df))):
-                        if key in df.iloc[i].name and subkey in df.iloc[i].name:
-                            general_parameter = subkey+"_"+key
-                            new_row = pd.DataFrame([{
-                            'General Parameter': general_parameter,
-                            'File':  file,
-                            'Specific Parameter': df.iloc[i].name,
-                            'Value':  df.loc[(df.iloc[i].name), stat_param]
-                            }])
-                            df_all = pd.concat([df_all, new_row], ignore_index = True)
+                    if file not in long:
+                        long_folder.append(folder)
+                        long.append(file)
+                        for i in range(0, (len(df))):
+                            if key in df.iloc[i].name and subkey in df.iloc[i].name:
+                                general_parameter = subkey+"_"+key
+                                new_row = pd.DataFrame([{
+                                'General Parameter': general_parameter,
+                                'File':  file,
+                                'Specific Parameter': df.iloc[i].name,
+                                'Value':  df.loc[(df.iloc[i].name), stat_param]
+                                }])
+                                df_all = pd.concat([df_all, new_row], ignore_index = True)
 
     fig = plt.figure()
     plt.hist(df_all.loc[(df_all["General Parameter"] == general_parameter), "Value"])
@@ -95,12 +102,21 @@ for key, subkey in dict.items():
 
 df_all.to_csv(r'/home/svenetia/MDTvalidationIIC/' + save_folder + '/summary.txt', sep='\t', index=False)
 
-summary_path = "/home/svenetia/MDTvalidationIIC/" + save_folder+ "/short_files.txt"
+summary_path = "/home/svenetia/MDTvalidationIIC/" + save_folder+ "/file_lengths.txt"
 with open(summary_path, 'w') as f:
         f.write("Datasets skipped because of length: \n")
         if len(short) > 0:
             for run in short:
                 f.write(run)
                 f.write("\n")
-        else:
-            f.write(f'All runs checked are longer than 1 hour.')
+        f.write("\n Datasets that are long enough: \n")
+        if len(long) > 0:
+            for file in long:
+                f.write(file)
+                f.write("\n")
+        f.write("\n These folders do NOT have a corresponding long file: \n")
+        if len(short_folder) > 0:
+            for folder in short_folder:
+                if folder not in long_folder:
+                    f.write(folder)
+                    f.write("\n")
